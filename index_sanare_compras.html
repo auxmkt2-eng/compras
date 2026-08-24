@@ -73,6 +73,7 @@
     .pill.bad{background:#ffe7e7;color:var(--danger)}
     .split{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+    .total-box{background:#f8fbff;border:1px solid var(--line);padding:14px;border-radius:14px}
     .totals .total-box{min-width:0;}
     .totals .total-box .metric-value{min-width:0;max-width:100%;font-size:clamp(16px, 2vw, 28px);line-height:1.15;overflow-wrap:anywhere;word-break:break-word;}
     .muted{color:var(--muted)}
@@ -89,9 +90,22 @@
     .oc-header{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #17324d;padding-bottom:14px;margin-bottom:14px}
     .oc-header h4{margin:0;font-size:22px}
     .oc-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
-    .oc-meta .box{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fbfdff}
+    .oc-meta .box{min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fbfdff;overflow-wrap:anywhere;word-break:break-word}
     .footer-note{margin-top:12px;padding:12px;border-radius:12px;background:#f8fbff;border:1px solid var(--line)}
     .actions-row{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(13,34,56,.45);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+    .modal-backdrop.open{display:flex}
+    .modal{width:min(820px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:var(--shadow)}
+    .modal-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:16px}
+    .modal-head h3{margin:0}
+    .product-search{position:relative;margin-bottom:10px}
+    .product-search input{width:100%}
+    .product-search-results{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);max-height:240px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+    .product-search-results:empty{display:none}
+    .product-result{display:block;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;padding:10px 12px;text-align:left;cursor:pointer;color:var(--text);font:inherit}
+    .product-result:last-child{border-bottom:0}
+    .product-result:hover{background:var(--soft)}
+    .product-result small{display:block;color:var(--muted);margin-top:3px}
     @media (max-width:1200px){
       .cards,.totals,.kpi-grid,.grid-3,.oc-meta,.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       .grid-2{grid-template-columns:1fr}
@@ -102,6 +116,13 @@
       main{padding:16px}
       .cards,.totals,.kpi-grid,.grid-3,.oc-meta,.form-grid{grid-template-columns:1fr}
       .span-2,.span-4{grid-column:span 1}
+    }
+    @media print{
+      body{background:#fff}
+      .app{display:block}
+      aside,.toolbar{display:none!important}
+      main{padding:0;overflow:visible}
+      .card,.oc-preview{box-shadow:none}
     }
   </style>
 </head>
@@ -117,15 +138,15 @@
       </div>
 
       <div class="group-title">Operación</div>
-      <button class="nav-btn active" data-target="dashboard">Dashboard <span>›</span></button>
-      <button class="nav-btn" data-target="proveedores">Proveedores <span>›</span></button>
-      <button class="nav-btn" data-target="catalogo">Catálogo <span>›</span></button>
-      <button class="nav-btn" data-target="requisiciones">Requisiciones <span>›</span></button>
-      <button class="nav-btn" data-target="oc">Órdenes de compra <span>›</span></button>
-      <button class="nav-btn" data-target="movimientos">Entradas y salidas <span>›</span></button>
-      <button class="nav-btn" data-target="inventario">Inventario <span>›</span></button>
-      <button class="nav-btn" data-target="cierres">Cierre mensual <span>›</span></button>
-      <button class="nav-btn" data-target="reportes">Reportes <span>›</span></button>
+      <button class="nav-btn active" data-target="dashboard" onclick="showSection('dashboard')">Dashboard <span>›</span></button>
+      <button class="nav-btn" data-target="proveedores" onclick="showSection('proveedores')">Proveedores <span>›</span></button>
+      <button class="nav-btn" data-target="catalogo" onclick="showSection('catalogo')">Catálogo <span>›</span></button>
+      <button class="nav-btn" data-target="requisiciones" onclick="showSection('requisiciones')">Requisiciones <span>›</span></button>
+      <button class="nav-btn" data-target="oc" onclick="showSection('oc')">Órdenes de compra <span>›</span></button>
+      <button class="nav-btn" data-target="movimientos" onclick="showSection('movimientos')">Entradas y salidas <span>›</span></button>
+      <button class="nav-btn" data-target="inventario" onclick="showSection('inventario')">Inventario <span>›</span></button>
+      <button class="nav-btn" data-target="cierres" onclick="showSection('cierres')">Cierre mensual <span>›</span></button>
+      <button class="nav-btn" data-target="reportes" onclick="showSection('reportes')">Reportes <span>›</span></button>
 
       <div class="group-title">Ayuda</div>
       <button class="nav-btn" id="loadDemoBtn">Cargar demo <span>⟳</span></button>
@@ -140,6 +161,7 @@
         </div>
         <div class="toolbar">
           <button class="btn btn-soft" onclick="window.print()">Imprimir</button>
+          <button type="button" class="btn btn-soft" onclick="exportInventoryExcel()">Exportar Excel</button>
           <button class="btn btn-primary" onclick="exportData()">Exportar JSON</button>
         </div>
       </div>
@@ -234,14 +256,14 @@
             <div class="field"><label>Fecha</label><input name="fecha" type="date" required readonly style="background:#eef3f9; cursor:not-allowed;"></div>
             <div class="field"><label>Fecha de surtimiento</label><input name="fechaSurtimiento" type="date"></div>
             <div class="field"><label>Centro de Vida</label><select name="sucursal" required><option>Narvarte</option><option>Morelia</option><option>Toluca</option><option>Tijuana</option></select></div>
-            <div class="field"><label>Quien genera</label><input name="generadoPor" required></div>
-            <div class="field span-2"><label>Partidas (una por línea: código | descripción | cantidad | unidad)</label><textarea name="partidas" placeholder="MED-001 | Ondansetron 8 mg | 12 | PZA"></textarea></div>
+            <div class="field span-2"><label>Quien genera</label><input name="generadoPor" required></div>
+            <div class="field span-2"><label>Buscar medicamento o insumo</label><div class="product-search"><input id="reqProductSearch" autocomplete="off" placeholder="Busca por código / EAN, nombre o compuesto"><div class="product-search-results" id="reqProductResults"></div></div><label>Partidas (una por línea: código | descripción | cantidad | unidad)</label><textarea name="partidas" placeholder="MED-001 | Ondansetron 8 mg | 12 | PZA"></textarea></div>
             <div class="field"><label>Observaciones</label><textarea name="observaciones"></textarea></div>
           </div>
           <div class="actions-row"><button type="reset" class="btn btn-soft" onclick="setReqFolio()">Limpiar</button><button class="btn btn-primary" type="submit">Guardar requisición</button></div>
         </form>
         <div class="card table-wrap"><table>
-          <thead><tr><th>Folio</th><th>Fecha</th><th>Sucursal</th><th>Generó</th><th>Entrega</th><th>Estatus</th><th></th></tr></thead><thead><tr><th>Folio</th><th>Fecha</th><th>Sucursal</th><th>Generó</th><th>Entrega</th><th>OC ligada</th><th>Factura</th><th>Pasó a compras</th><th>Estatus</th><th></th></tr></thead>
+          <thead><tr><th>Folio</th><th>Fecha</th><th>Sucursal</th><th>Generó</th><th>Entrega</th><th>OC ligada</th><th>Factura</th><th>Pasó a compras</th><th>Estatus</th><th></th></tr></thead>
           <tbody id="reqTable"></tbody>
         </table></div>
       </section>
@@ -249,14 +271,14 @@
       <section id="oc" class="section">
         <div class="section-head">
           <div><h3>Órdenes de compra</h3><p>Genera OCs con formato ejecutivo a partir de tu operación.</p></div>
-          <div class="searchbox"><input id="ocSearch" placeholder="Buscar por folio, estatus o proveedor" /></div>
+          <div class="searchbox"><input id="ocSearch" placeholder="Buscar por folio, proveedor, requisición o producto" /></div>
         </div>
         <div class="grid-2">
           <form class="card" id="ocForm">
             <div class="form-grid compact-3">
               <div class="field"><label>Folio OC</label><input name="folio" readonly style="background:#eef3f9; cursor:not-allowed;"></div>
               <div class="field"><label>Fecha OC</label><input name="fecha" type="date" required readonly style="background:#eef3f9; cursor:not-allowed;"></div>
-              <div class="field"><label>Folio requisición</label><select name="folioRequi" id="ocFolioRequiSelect" onfocus="updateRequiSelect()"><option value="">Ninguna / Directa</option></select></div>
+              <div class="field"><label>Folio requisición</label><input name="folioRequi" id="ocFolioRequiSelect" list="ocFolioRequiOptions" placeholder="Selecciona o captura un folio" onfocus="updateRequiSelect()"><datalist id="ocFolioRequiOptions"></datalist></div>
               <div class="field"><label>Razón social</label><input name="razon" value="SANARÉ"></div>
               <div class="field"><label>Proveedor</label><input name="proveedor" required></div>
               <div class="field"><label>RFC proveedor</label><input name="rfc"></div>
@@ -266,7 +288,7 @@
               <div class="field span-2"><label>Partidas (una por línea: no | código | descripción | cantidad | um | costo | iva%)</label><textarea name="partidas" placeholder="1 | MED-001 | Ondansetron 8 mg | 12 | PZA | 125.50 | 16"></textarea></div>
               <div class="field"><label>Observaciones</label><textarea name="observaciones">Favor de surtir con caducidad mínima y documentación aplicable.</textarea></div>
             </div>
-            <div class="actions-row"><button type="button" class="btn btn-soft" onclick="resetOcForm()">Nueva OC</button><button class="btn btn-primary" type="submit">Guardar OC</button></div>
+            <div class="actions-row"><button type="button" class="btn btn-soft" id="newOcBtn">Nueva OC</button><button class="btn btn-primary" type="submit">Guardar OC</button></div>
           </form>
           <div class="oc-preview" id="ocPreview"></div>
         </div>
@@ -283,27 +305,29 @@
             <div class="field"><label>Fecha</label><input name="fecha" type="date" required></div>
             <div class="field"><label>Tipo</label><select name="tipo"><option>Entrada</option><option>Salida</option><option>Ajuste</option></select></div>
             <div class="field"><label>Centro de Vida</label><select name="sucursal" required><option>Narvarte</option><option>Morelia</option><option>Toluca</option><option>Tijuana</option></select></div>
-            <div class="field"><label>Código</label><input name="codigo" required></div>
+            <div class="field"><label>Código / EAN</label><div class="product-search"><input name="codigo" id="movProductSearch" required autocomplete="off" placeholder="Busca por código, EAN o descripción"><div class="product-search-results" id="movProductResults"></div></div></div>
             <div class="field"><label>Descripción</label><input name="descripcion" required></div>
             <div class="field"><label>Cantidad</label><input name="cantidad" type="number" step="0.01" required></div>
             <div class="field"><label>Factura / referencia</label><input name="factura"></div>
             <div class="field"><label>OC ligada</label><input name="oc"></div>
             <div class="field"><label>Lote</label><input name="lote"></div>
             <div class="field"><label>Caducidad</label><input name="caducidad" type="date"></div>
-            <div class="field"><label>Usuario</label><input name="usuario"></div>
+            <div class="field"><label>Usuario</label><input name="usuario" required placeholder="Nombre de quien realizó el movimiento"></div>
+            <div class="field"><label>Proveedor</label><input name="proveedor" placeholder="Proveedor relacionado"></div>
+            <div class="field span-2"><label>Paciente</label><input name="paciente" placeholder="Nombre del paciente, si aplica"></div>
           </div>
           <div class="actions-row"><button type="reset" class="btn btn-soft">Limpiar</button><button class="btn btn-primary" type="submit">Guardar movimiento</button></div>
         </form>
         <div class="card table-wrap"><table>
-          <thead><tr><th>Fecha</th><th>Tipo</th><th>Código</th><th>Descripción</th><th>Cantidad</th><th>Sucursal</th><th>Factura</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Código</th><th>Descripción</th><th>Cantidad</th><th>Sucursal</th><th>Factura</th><th>Proveedor</th><th>Paciente</th><th>Usuario</th><th></th></tr></thead>
           <tbody id="movTable"></tbody>
         </table></div>
       </section>
 
       <section id="inventario" class="section">
-        <div class="section-head"><div><h3>Inventario por sucursal</h3><p>Existencia actual, stock mínimo y alerta de faltantes.</p></div></div>
+        <div class="section-head"><div><h3>Inventario por sucursal</h3><p>Existencia actual, stock mínimo y alerta de faltantes.</p></div><div class="searchbox"><input id="inventorySearch" placeholder="Buscar por código, descripción o Centro de Vida"></div></div>
         <div class="card table-wrap"><table>
-           <thead><tr><th>Código</th><th>Descripción</th><th>Centro de Vida</th><th>Existencia</th><th>Mínimo</th><th>Estatus</th></tr></thead>
+          <thead><tr><th>Código</th><th>Descripción</th><th>Centro de Vida</th><th>Existencia</th><th>Mínimo</th><th>Estatus</th></tr></thead>
           <tbody id="inventoryTable"></tbody>
         </table></div>
       </section>
@@ -313,7 +337,7 @@
         <form class="card" id="closeForm">
           <div class="form-grid compact-3">
             <div class="field"><label>Mes</label><input name="mes" type="month" required></div>
-             <div class="field"><label>Centro de Vida</label><select name="sucursal" required><option>Narvarte</option><option>Morelia</option><option>Toluca</option><option>Tijuana</option></select></div>
+            <div class="field"><label>Centro de Vida</label><select name="sucursal" required><option>Narvarte</option><option>Morelia</option><option>Toluca</option><option>Tijuana</option></select></div>
             <div class="field"><label>Inventario inicial</label><input name="inicial" type="number" step="0.01" required></div>
             <div class="field"><label>Entradas</label><input name="entradas" type="number" step="0.01" required></div>
             <div class="field"><label>Salidas</label><input name="salidas" type="number" step="0.01" required></div>
@@ -339,10 +363,24 @@
       </section>
     </main>
   </div>
+  <div class="modal-backdrop" id="reqModal" role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
+    <div class="modal">
+      <div class="modal-head"><div><h3 id="reqModalTitle">Detalle de requisición</h3><div class="small muted" id="reqModalSubtitle"></div></div><button type="button" class="btn btn-soft" onclick="closeReqModal()">Cerrar</button></div>
+      <div id="reqModalContent"></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="movModal" role="dialog" aria-modal="true" aria-labelledby="movModalTitle">
+    <div class="modal">
+      <div class="modal-head"><div><h3 id="movModalTitle">Detalle de movimiento</h3><div class="small muted" id="movModalSubtitle"></div></div><button type="button" class="btn btn-soft" onclick="closeMovModal()">Cerrar</button></div>
+      <div id="movModalContent"></div>
+    </div>
+  </div>
 
 <script>
 const KEY = 'sanare_erp_demo_v1';
 let state = loadState();
+let inventorySearchCatalog = [];
+let reqSearchMatches = [];
 if (!state.providers || state.providers.length === 0) {
   state.providers = [
       {nombre: "NADRO", credito: "SI", monto: "1500000", dias: "30 días"},
@@ -368,8 +406,16 @@ if (!state.providers || state.providers.length === 0) {
 function defaultState(){
   return { catalog: [], requisitions: [], orders: [], moves: [], closes: [], providers: [] };
 }
+function normalizeState(savedState){
+  const base = defaultState();
+  const source = savedState && typeof savedState === 'object' && !Array.isArray(savedState) ? savedState : {};
+  return {
+    ...source,
+    ...Object.fromEntries(Object.keys(base).map(key => [key, Array.isArray(source[key]) ? source[key] : base[key]]))
+  };
+}
 function loadState(){
-  try { return JSON.parse(localStorage.getItem(KEY)) || defaultState(); }
+  try { return normalizeState(JSON.parse(localStorage.getItem(KEY))); }
   catch { return defaultState(); }
 }
 function saveState(){ localStorage.setItem(KEY, JSON.stringify(state)); renderAll(); }
@@ -391,7 +437,7 @@ function setOcFolio() {
     const numero = Number((orden.folio || '').match(/(\d+)$/)?.[1] || 0);
     return Math.max(mayor, numero);
   }, 0);
-
+ 
   document.querySelector('#ocForm [name="folio"]').value =
     String(ultimoNumero + 1).padStart(4, '0');
 
@@ -471,6 +517,152 @@ document.querySelector('#reqForm [name="fecha"]').valueAsDate = new Date();
 document.querySelector('#ocForm [name="fecha"]').valueAsDate = new Date();
 document.querySelector('#movForm [name="fecha"]').valueAsDate = new Date();
 document.querySelector('#ocForm').addEventListener('input', updateOcPreview);
+
+function autocompletarMovimientoPorCodigo(){
+  const form = document.getElementById('movForm');
+  const codigo = form.querySelector('[name="codigo"]').value.trim().toLowerCase();
+  if(!codigo) return;
+
+  const sucursal = form.querySelector('[name="sucursal"]').value.toLowerCase();
+  const productos = getProductSearchCatalog();
+  const articulo = productos.find(item =>
+    String(item.codigo || '').trim().toLowerCase() === codigo && String(item.sucursal || '').trim().toLowerCase() === sucursal
+  ) || productos.find(item => String(item.codigo || '').trim().toLowerCase() === codigo);
+
+  if(!articulo) return;
+
+  form.querySelector('[name="codigo"]').value = articulo.codigo;
+  form.querySelector('[name="descripcion"]').value = articulo.descripcion;
+  const centro = [...form.querySelector('[name="sucursal"]').options].find(option => option.value.toLowerCase() === String(articulo.sucursal || '').toLowerCase());
+  if(centro) form.querySelector('[name="sucursal"]').value = centro.value;
+}
+
+document.querySelector('#movForm [name="codigo"]').addEventListener('change', autocompletarMovimientoPorCodigo);
+document.querySelector('#movForm [name="codigo"]').addEventListener('blur', autocompletarMovimientoPorCodigo);
+
+async function loadInventorySearchCatalog(){
+  try {
+    const response = await fetch('inventory_data.json');
+    if(!response.ok) throw new Error(`No se pudo leer inventory_data.json (${response.status})`);
+
+    const data = await response.json();
+    const records = [...(data.insumos || []), ...(data.medicamentos || [])];
+    const uniqueProducts = new Map();
+
+    records.forEach(item => {
+      const codigo = item['CÓDIGO DE BARRAS'] || item['CODIGO DE BARRAS'] || item['ID'] || item['CATALOGO'];
+      const descripcion = item['DESCRIPCIÓN'] || item['DESCRIPCIN'];
+      if(!codigo && !descripcion) return;
+
+      const product = {
+        codigo: String(codigo || 'S/N').trim(),
+        descripcion: String(descripcion || 'Sin descripción').trim(),
+        unidad: String(item['UMC'] || 'PZA').trim(),
+        sucursal: String(item['CENTRO DE VIDA'] || 'Sin Centro de Vida').trim(),
+        tipo: data.medicamentos?.includes(item) ? 'Medicamento' : 'Insumo',
+        proveedor: String(item['PROVEEDOR'] || '').trim()
+      };
+      const key = `${product.codigo}|${product.descripcion}|${product.sucursal}`.toLowerCase();
+      if(!uniqueProducts.has(key)) uniqueProducts.set(key, product);
+    });
+
+    inventorySearchCatalog = [...uniqueProducts.values()];
+  } catch (error) {
+    console.warn('No se pudo conectar inventory_data.json al buscador:', error);
+  }
+}
+
+function getProductSearchCatalog(){
+  const localProducts = state.catalog.map(product => ({ ...product, tipo: product.tipo || 'Catálogo maestro' }));
+  const uniqueProducts = new Map();
+  [...localProducts, ...inventorySearchCatalog].forEach(product => {
+    const key = `${product.codigo}|${product.descripcion}|${product.sucursal || ''}`.toLowerCase();
+    if(!uniqueProducts.has(key)) uniqueProducts.set(key, product);
+  });
+  return [...uniqueProducts.values()];
+}
+
+function renderReqProductResults(){
+  const search = document.getElementById('reqProductSearch');
+  const results = document.getElementById('reqProductResults');
+  const term = search.value.trim().toLowerCase();
+  if(!term){ results.innerHTML = ''; return; }
+
+  reqSearchMatches = getProductSearchCatalog().filter(product =>
+    [product.codigo, product.descripcion, product.tipo, product.proveedor]
+      .join(' ')
+      .toLowerCase()
+      .includes(term)
+  ).slice(0, 12);
+
+  results.innerHTML = reqSearchMatches.length
+    ? reqSearchMatches.map((product, index) => {
+        return `<button type="button" class="product-result" onclick="addReqProduct(${index})"><strong>${product.codigo}</strong> — ${product.descripcion}<small>${product.tipo || 'Producto'} · ${product.unidad || 'PZA'} · ${product.sucursal || 'Sin Centro de Vida'}</small></button>`;
+      }).join('')
+    : '<div class="small muted" style="padding:12px">No hay productos coincidentes.</div>';
+}
+
+function addReqProduct(index){
+  const product = reqSearchMatches[index];
+  if(!product) return;
+
+  const partidas = document.querySelector('#reqForm [name="partidas"]');
+  const nuevaPartida = `${product.codigo} | ${product.descripcion} | 1 | ${product.unidad || 'PZA'}`;
+  partidas.value = partidas.value.trim() ? `${partidas.value.trim()}\n${nuevaPartida}` : nuevaPartida;
+  document.getElementById('reqProductSearch').value = '';
+  document.getElementById('reqProductResults').innerHTML = '';
+  partidas.focus();
+}
+
+document.getElementById('reqProductSearch').addEventListener('input', renderReqProductResults);
+document.getElementById('reqProductSearch').addEventListener('keydown', event => {
+  if(event.key !== 'Enter') return;
+  event.preventDefault();
+  const term = event.target.value.trim().toLowerCase();
+  const exact = getProductSearchCatalog().find(product => String(product.codigo || '').trim().toLowerCase() === term);
+  if(exact){ reqSearchMatches = [exact]; addReqProduct(0); }
+});
+
+let movSearchMatches = [];
+function renderMovProductResults(){
+  const search = document.getElementById('movProductSearch');
+  const results = document.getElementById('movProductResults');
+  const term = search.value.trim().toLowerCase();
+  if(!term){ results.innerHTML = ''; return; }
+
+  movSearchMatches = getProductSearchCatalog().filter(product =>
+    [product.codigo, product.descripcion, product.tipo, product.proveedor]
+      .join(' ')
+      .toLowerCase()
+      .includes(term)
+  ).slice(0, 12);
+
+  results.innerHTML = movSearchMatches.length
+    ? movSearchMatches.map((product, index) => `<button type="button" class="product-result" onclick="selectMovProduct(${index})"><strong>${product.codigo}</strong> — ${product.descripcion}<small>${product.tipo || 'Producto'} · ${product.unidad || 'PZA'} · ${product.sucursal || 'Sin Centro de Vida'}</small></button>`).join('')
+    : '<div class="small muted" style="padding:12px">No hay productos coincidentes.</div>';
+}
+
+function selectMovProduct(index){
+  const product = movSearchMatches[index];
+  if(!product) return;
+
+  const form = document.getElementById('movForm');
+  form.querySelector('[name="codigo"]').value = product.codigo;
+  form.querySelector('[name="descripcion"]').value = product.descripcion;
+  const centro = [...form.querySelector('[name="sucursal"]').options].find(option => option.value.toLowerCase() === String(product.sucursal || '').toLowerCase());
+  if(centro) form.querySelector('[name="sucursal"]').value = centro.value;
+  document.getElementById('movProductResults').innerHTML = '';
+  form.querySelector('[name="cantidad"]').focus();
+}
+
+document.getElementById('movProductSearch').addEventListener('input', renderMovProductResults);
+document.getElementById('movProductSearch').addEventListener('keydown', event => {
+  if(event.key !== 'Enter') return;
+  event.preventDefault();
+  const exact = getProductSearchCatalog().find(product => String(product.codigo || '').trim().toLowerCase() === event.target.value.trim().toLowerCase());
+  if(exact){ movSearchMatches = [exact]; selectMovProduct(0); }
+});
+loadInventorySearchCatalog();
 updateOcPreview();
 
 document.getElementById('catalogForm').addEventListener('submit', e=>{
@@ -548,6 +740,10 @@ function renderRequisitions(){
     const moves_ligados = state.moves.filter(m => ocs_ligadas.includes(m.oc) && m.factura).map(m => m.factura);
     const ocs_str = ocs_ligadas.length ? ocs_ligadas.join(', ') : '-';
     const facturas_str = [...new Set(moves_ligados)].length ? [...new Set(moves_ligados)].join(', ') : '-';
+    const puedePasarACompras = r.estatus === 'Abierta' || r.estatus.includes('Parcial');
+    const accion = puedePasarACompras
+      ? `<button class="btn btn-soft" onclick="prefillOC('${r.folio}')">Pasar a OC</button>`
+      : '<span class="small muted">Ya enviada a Compras</span>';
     
     return `<tr>
   <td>${r.folio}</td>
@@ -558,19 +754,70 @@ function renderRequisitions(){
   <td>${ocs_str}</td>
   <td>${facturas_str}</td>
   <td>${r.pasadaPor || '-'}</td>
-  <td><span class="pill ${r.estatus.includes('Abierta') || r.estatus.includes('Parcial') ? 'wait' : r.estatus === 'Cancelada' ? 'bad' : 'ok'}">${r.estatus}</span></td>
-  <td><button class="btn btn-soft" onclick="prefillOC('${r.folio}')">Pasar a OC</button></td>
+  <td><span class="pill ${r.estatus.includes('Abierta') || r.estatus.includes('Parcial') || r.estatus === 'En proceso de compra' ? 'wait' : r.estatus === 'Cancelada' ? 'bad' : 'ok'}">${r.estatus}</span></td>
+  <td><button class="btn btn-soft" onclick="viewRequisition('${r.folio}')">Visualizar</button> ${accion}</td>
 </tr>`;
-  }).join('') : `<tr><td colspan="9"><div class="empty">Sin requisiciones encontradas.</div></td></tr>`;
+  }).join('') : `<tr><td colspan="10"><div class="empty">Sin requisiciones encontradas.</div></td></tr>`;
 
   document.getElementById('dashboardReqs').innerHTML = state.requisitions.slice(0,5).map(r=>`<tr><td>${r.folio}</td><td>${r.sucursal}</td><td>${r.fechaSurtimiento || '-'}</td><td><span class="pill ${r.estatus.includes('Abierta')?'wait':'ok'}">${r.estatus}</span></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Sin registros.</td></tr>';
 }
 document.getElementById('reqSearch')?.addEventListener('input', renderRequisitions);
 
+function viewRequisition(folio){
+  const req = state.requisitions.find(r => r.folio === folio);
+  if(!req) return;
+
+  const ocs = state.orders.filter(o => o.folioRequi === req.folio).map(o => o.folio).join(', ') || '-';
+  document.getElementById('reqModalSubtitle').textContent = `${req.folio} · ${req.sucursal} · ${req.estatus}`;
+  document.getElementById('reqModalContent').innerHTML = `
+    <div class="oc-meta">
+      <div class="box"><strong>Fecha</strong><br>${req.fecha || '-'}</div>
+      <div class="box"><strong>Entrega</strong><br>${req.fechaSurtimiento || '-'}</div>
+      <div class="box"><strong>Generó</strong><br>${req.generadoPor || '-'}</div>
+      <div class="box"><strong>Pasó a compras</strong><br>${req.pasadaPor || '-'}</div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th><th>Unidad</th></tr></thead><tbody>
+      ${(req.partidas || []).length ? req.partidas.map(p => `<tr><td>${p.codigo || '-'}</td><td>${p.descripcion || '-'}</td><td>${p.cantidad ?? '-'}</td><td>${p.unidad || '-'}</td></tr>`).join('') : '<tr><td colspan="4" class="muted">Sin partidas registradas.</td></tr>'}
+    </tbody></table></div>
+    <div class="footer-note"><strong>Observaciones:</strong> ${req.observaciones || 'Sin observaciones.'}</div>
+    <div class="footer-note small"><strong>OC ligada:</strong> ${ocs}</div>`;
+  document.getElementById('reqModal').classList.add('open');
+}
+
+function closeReqModal(){ document.getElementById('reqModal').classList.remove('open'); }
+document.getElementById('reqModal').addEventListener('click', event => { if(event.target.id === 'reqModal') closeReqModal(); });
+
+function cargarRequisicionEnOC(){
+  const form = document.getElementById('ocForm');
+  const folio = form.querySelector('[name="folioRequi"]').value.trim();
+  if(!folio) return;
+
+  const req = state.requisitions.find(r => String(r.folio || '').trim().toLowerCase() === folio.toLowerCase());
+  if(!req) return;
+
+  form.querySelector('[name="folioRequi"]').value = req.folio;
+  form.querySelector('[name="sede"]').value = req.sucursal || '';
+  form.querySelector('[name="partidas"]').value = (req.partidas || [])
+    .map((p, index) => `${index + 1} | ${p.codigo} | ${p.descripcion} | ${p.cantidad} | ${p.unidad} | 0 | 16`)
+    .join('\n');
+  updateOcPreview();
+}
+
+document.querySelector('#ocForm [name="folioRequi"]').addEventListener('input', cargarRequisicionEnOC);
+document.querySelector('#ocForm [name="folioRequi"]').addEventListener('change', cargarRequisicionEnOC);
+
+
+
 
 function prefillOC(folio) {
   const req = state.requisitions.find(r => r.folio === folio);
   if (!req) return;
+
+  const puedePasarACompras = req.estatus === 'Abierta' || req.estatus.includes('Parcial');
+  if (!puedePasarACompras) {
+    alert('Esta requisición ya fue enviada a Compras.');
+    return;
+  }
 
   const nombre = prompt('Escribe el nombre de quien pasa esta requisición a Compras:');
 
@@ -580,35 +827,50 @@ function prefillOC(folio) {
   }
 
   req.pasadaPor = nombre.trim();
+  req.estatus = 'En proceso de compra';
   saveState();
 
   showSection('oc');
 
   const form = document.getElementById('ocForm');
-  updateRequiSelect();
+  updateRequiSelect(req.folio);
   form.folioRequi.value = req.folio;
-  form.sede.value = req.sucursal;
-  form.partidas.value = (req.partidas || [])
-    .map((p, idx) => `${idx + 1} | ${p.codigo} | ${p.descripcion} | ${p.cantidad} | ${p.unidad} | 0 | 16`)
-    .join('\n');
-
-  updateOcPreview();
+  cargarRequisicionEnOC();
 }
 
 
-function updateRequiSelect(){
-  const sel = document.getElementById('ocFolioRequiSelect');
-  if(!sel) return;
-  const currentVal = sel.value;
-  sel.innerHTML = '<option value="">Ninguna / Directa</option>' + state.requisitions.filter(r => r.estatus.includes('Abierta') || r.estatus.includes('Parcial') || r.folio === currentVal).map(r => `<option value="${r.folio}">${r.folio} - ${r.sucursal} (${r.estatus})</option>`).join('');
-  sel.value = currentVal;
+function updateRequiSelect(folioActual = ''){
+  const input = document.getElementById('ocFolioRequiSelect');
+  const options = document.getElementById('ocFolioRequiOptions');
+  if(!input || !options) return;
+
+  const currentVal = input.value || folioActual;
+  options.innerHTML = state.requisitions
+    .filter(r => r.estatus.includes('Abierta') || r.estatus.includes('Parcial') || r.folio === currentVal)
+    .map(r => `<option value="${r.folio}" label="${r.sucursal} · ${r.estatus}"></option>`)
+    .join('');
+  input.value = currentVal;
 }
 function renderOrders(){
-  const term = (document.getElementById('ocSearch')?.value || '').toLowerCase();
-  const rows = state.orders.filter(o => !term || [o.folio, o.proveedor, o.sede].join(' ').toLowerCase().includes(term));
-  document.getElementById('ocTable').innerHTML = rows.length ? rows.map((o,i)=>`
-    <tr><td>${o.folio}</td><td>${o.proveedor}</td><td>${o.sede}</td><td>${o.fechaEntrega || '-'}</td><td>${money(o.total)}</td><td>${o.condiciones}</td><td><button class="btn btn-soft" onclick="loadOrder(${i})">Ver</button></td></tr>
-  `).join('') : `<tr><td colspan="7"><div class="empty">Sin órdenes encontradas.</div></td></tr>`;
+  const normalizeSearch = value => String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const term = normalizeSearch(document.getElementById('ocSearch')?.value);
+  const rows = state.orders.filter(o => {
+    const searchable = [
+      o.folio, o.folioRequi, o.proveedor, o.rfc, o.razon, o.sede,
+      o.condiciones, o.fecha, o.fechaEntrega, o.observaciones,
+      ...(o.partidas || []).flatMap(p => [p.codigo, p.descripcion, p.unidad])
+    ].map(normalizeSearch).join(' ');
+    return !term || searchable.includes(term);
+  });
+  document.getElementById('ocTable').innerHTML = rows.length ? rows.map(o=>{
+    const index = state.orders.indexOf(o);
+    return `
+    <tr><td>${o.folio}</td><td>${o.proveedor}</td><td>${o.sede}</td><td>${o.fechaEntrega || '-'}</td><td>${money(o.total)}</td><td>${o.condiciones}</td><td><button class="btn btn-soft" onclick="loadOrder(${index})">Ver</button> <button class="btn btn-soft" onclick="duplicateOrder(${index})">Duplicar</button></td></tr>
+    `;
+  }).join('') : `<tr><td colspan="7"><div class="empty">Sin órdenes encontradas.</div></td></tr>`;
 }
 document.getElementById('ocSearch')?.addEventListener('input', renderOrders);
 
@@ -623,17 +885,96 @@ function loadOrder(i){
   updateOcPreview();
 }
 
+function duplicateOrder(i){
+  const original = state.orders[i];
+  if(!original) return;
+
+  showSection('oc');
+  const form = document.getElementById('ocForm');
+  form.reset();
+  updateRequiSelect();
+
+  ['razon','proveedor','rfc','sede','condiciones','observaciones'].forEach(name => {
+    const field = form.querySelector(`[name="${name}"]`);
+    if(field) field.value = original[name] || '';
+  });
+
+  form.querySelector('[name="folioRequi"]').value = '';
+  form.querySelector('[name="fechaEntrega"]').value = '';
+  form.querySelector('[name="partidas"]').value = (original.partidas || [])
+    .map(p => `${p.partida} | ${p.codigo} | ${p.descripcion} | ${p.cantidad} | ${p.unidad} | ${p.costo} | ${p.iva}`)
+    .join('\n');
+
+  setOcFolio();
+  form.querySelector('[name="fecha"]').valueAsDate = new Date();
+  updateOcPreview();
+  form.querySelector('[name="proveedor"]').focus();
+}
+
 function renderMoves(){
   document.getElementById('movTable').innerHTML = state.moves.length ? state.moves.map(m=>`
-    <tr><td>${m.fecha}</td><td><span class="pill ${m.tipo==='Entrada'?'ok':m.tipo==='Salida'?'bad':'wait'}">${m.tipo}</span></td><td>${m.codigo}</td><td>${m.descripcion}</td><td>${m.cantidad}</td><td>${m.sucursal}</td><td>${m.factura || '-'}</td></tr>
-  `).join('') : `<tr><td colspan="7"><div class="empty">Sin movimientos.</div></td></tr>`;
+    <tr><td>${m.fecha}</td><td><span class="pill ${m.tipo==='Entrada'?'ok':m.tipo==='Salida'?'bad':'wait'}">${m.tipo}</span></td><td>${m.codigo}</td><td>${m.descripcion}</td><td>${m.cantidad}</td><td>${m.sucursal}</td><td>${m.factura || '-'}</td><td>${m.proveedor || '-'}</td><td>${m.paciente || '-'}</td><td>${m.usuario || '-'}</td><td><button type="button" class="btn btn-soft" onclick="viewMovement(${state.moves.indexOf(m)})">Visualizar</button></td></tr>
+  `).join('') : `<tr><td colspan="11"><div class="empty">Sin movimientos.</div></td></tr>`;
+}
+
+function viewMovement(index){
+  const movement = state.moves[index];
+  if(!movement) return;
+
+  document.getElementById('movModalSubtitle').textContent = `${movement.tipo || 'Movimiento'} · ${movement.fecha || '-'}`;
+  document.getElementById('movModalContent').innerHTML = `
+    <div class="oc-meta">
+      <div class="box"><strong>Código / EAN</strong><br>${movement.codigo || '-'}</div>
+      <div class="box"><strong>Descripción</strong><br>${movement.descripcion || '-'}</div>
+      <div class="box"><strong>Cantidad</strong><br>${movement.cantidad ?? '-'}</div>
+      <div class="box"><strong>Centro de Vida</strong><br>${movement.sucursal || '-'}</div>
+      <div class="box"><strong>Factura / referencia</strong><br>${movement.factura || '-'}</div>
+      <div class="box"><strong>OC ligada</strong><br>${movement.oc || '-'}</div>
+      <div class="box"><strong>Proveedor</strong><br>${movement.proveedor || '-'}</div>
+      <div class="box"><strong>Paciente</strong><br>${movement.paciente || '-'}</div>
+      <div class="box"><strong>Lote</strong><br>${movement.lote || '-'}</div>
+      <div class="box"><strong>Caducidad</strong><br>${movement.caducidad || '-'}</div>
+      <div class="box"><strong>Usuario</strong><br>${movement.usuario || '-'}</div>
+    </div>`;
+  document.getElementById('movModal').classList.add('open');
+}
+
+function closeMovModal(){ document.getElementById('movModal').classList.remove('open'); }
+document.getElementById('movModal').addEventListener('click', event => { if(event.target.id === 'movModal') closeMovModal(); });
+
+function getFilteredInventory(){
+  const term = (document.getElementById('inventorySearch')?.value || '').toLowerCase();
+  return state.catalog.filter(c => !term || [c.codigo, c.descripcion, c.sucursal].join(' ').toLowerCase().includes(term));
 }
 
 function renderInventory(){
-  document.getElementById('inventoryTable').innerHTML = state.catalog.length ? state.catalog.map(c=>{
+  const rows = getFilteredInventory();
+  document.getElementById('inventoryTable').innerHTML = rows.length ? rows.map(c=>{
     const est = c.existencia <= 0 ? ['Sin stock','bad'] : c.existencia <= c.minimo ? ['Bajo mínimo','wait'] : ['OK','ok'];
     return `<tr><td>${c.codigo}</td><td>${c.descripcion}</td><td>${c.sucursal}</td><td>${c.existencia}</td><td>${c.minimo}</td><td><span class="pill ${est[1]}">${est[0]}</span></td></tr>`;
-  }).join('') : `<tr><td colspan="7"><div class="empty">Sin inventario.</div></td></tr>`;
+  }).join('') : `<tr><td colspan="6"><div class="empty">No hay artículos que coincidan con la búsqueda.</div></td></tr>`;
+}
+document.getElementById('inventorySearch')?.addEventListener('input', renderInventory);
+
+function escapeExcel(value){
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function exportInventoryExcel(){
+  const rows = getFilteredInventory();
+  const date = new Date().toISOString().slice(0, 10);
+  const body = rows.map(item => {
+    const status = item.existencia <= 0 ? 'Sin stock' : item.existencia <= item.minimo ? 'Bajo mínimo' : 'OK';
+    return `<tr><td>${escapeExcel(item.codigo)}</td><td>${escapeExcel(item.descripcion)}</td><td>${escapeExcel(item.sucursal)}</td><td>${escapeExcel(item.existencia)}</td><td>${escapeExcel(item.minimo)}</td><td>${status}</td></tr>`;
+  }).join('');
+  const workbook = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><table border="1"><thead><tr><th>Código</th><th>Descripción</th><th>Centro de Vida</th><th>Existencia</th><th>Stock mínimo</th><th>Estatus</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
+  const blob = new Blob(['\ufeff', workbook], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `inventario-${date}.xls`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function renderCloses(){
@@ -750,6 +1091,7 @@ function resetOcForm() {
 }
 
 document.getElementById('newOcBtn').addEventListener('click', resetOcForm);
+
 </script>
 </body>
 </html>
